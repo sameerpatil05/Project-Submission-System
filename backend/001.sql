@@ -1,0 +1,18 @@
+CREATE TABLE departments(id serial PRIMARY KEY,name text NOT NULL UNIQUE CHECK(length(trim(name))>0));
+INSERT INTO departments(name) VALUES ('Computer Science'),('Electronics'),('Design');
+CREATE TABLE users(id serial PRIMARY KEY,name text NOT NULL,email text UNIQUE NOT NULL CHECK(email=lower(email)),password text NOT NULL,role text NOT NULL CHECK(role IN ('student','faculty','admin')),department int REFERENCES departments NOT NULL,enrollment text, active boolean NOT NULL DEFAULT true,created timestamptz DEFAULT now());
+CREATE TABLE sessions(token text PRIMARY KEY, person int REFERENCES users NOT NULL, expires timestamptz NOT NULL);
+CREATE INDEX session_person ON sessions(person);
+CREATE TABLE settings(id int PRIMARY KEY CHECK(id=1), days int NOT NULL CHECK(days BETWEEN 1 AND 60), rubric jsonb NOT NULL CHECK(jsonb_typeof(rubric)='array' AND jsonb_array_length(rubric)>0));
+INSERT INTO settings VALUES (1,7,'[{"name":"Problem definition","max":15},{"name":"Technical implementation","max":35},{"name":"Innovation","max":20},{"name":"Documentation","max":15},{"name":"Presentation","max":15}]');
+CREATE TABLE projects(id serial PRIMARY KEY,title text NOT NULL CHECK(length(trim(title))>0),description text NOT NULL,category text NOT NULL,owner int NOT NULL REFERENCES users,guide int REFERENCES users,deadline date NOT NULL,extension date,reason text,created timestamptz NOT NULL DEFAULT now());
+CREATE INDEX assignments ON projects(guide);
+CREATE TABLE members(project int REFERENCES projects,person int REFERENCES users,joined timestamptz DEFAULT now(),PRIMARY KEY(project,person));
+CREATE INDEX memberships ON members(person);
+CREATE TABLE versions(project int REFERENCES projects,number int CHECK(number>0),author int NOT NULL REFERENCES users,created timestamptz NOT NULL DEFAULT now(),due timestamptz NOT NULL,filename text NOT NULL,bytes bytea NOT NULL CHECK(octet_length(bytes)>0),notes text NOT NULL,rubric jsonb NOT NULL,status text NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending','Approved','Revision','Rejected','Reviewed')),PRIMARY KEY(project,number));
+CREATE TABLE reviews(id serial PRIMARY KEY,project int NOT NULL,number int NOT NULL,reviewer int NOT NULL REFERENCES users,created timestamptz NOT NULL DEFAULT now(),decision text NOT NULL,feedback text NOT NULL,scores jsonb NOT NULL,total numeric CHECK(total>=0),maximum int CHECK(maximum>0 AND total<=maximum),FOREIGN KEY(project,number) REFERENCES versions);
+CREATE INDEX history ON reviews(project,number);
+CREATE TABLE tasks(id serial PRIMARY KEY,project int NOT NULL,person int NOT NULL,title text NOT NULL,created timestamptz DEFAULT now(),completed timestamptz, FOREIGN KEY(project,person) REFERENCES members);
+CREATE TABLE events(id serial PRIMARY KEY,project int REFERENCES projects NOT NULL,actor int NOT NULL REFERENCES users,message text NOT NULL,created timestamptz DEFAULT now());
+CREATE INDEX timeline ON events(project,id);
+CREATE TABLE receipts(person int REFERENCES users,key text,seen timestamptz DEFAULT now(),PRIMARY KEY(person,key));
