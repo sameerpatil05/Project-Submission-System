@@ -1,6 +1,8 @@
 # ProjectHub 2.0
 Live link: https://project-submission-system-1.onrender.com/
-[Publish the read-only dashboard preview or configure a full test server](PUBLISH.md). The docs folder contains synthetic sample data only.
+
+
+
 
 An academic project workspace for student teams, faculty guides and administrators. A student can see exactly which document was assessed, why changes were requested, and whether a replacement is awaiting review. A guide can find pending work without searching an inbox.
 
